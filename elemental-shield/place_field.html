@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Place Field — the world remembers</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(120% 140% at 20% -10%,#0d1420,#06070a 55%,#030405);color:#e9e6df;font-family:'IBM Plex Mono',monospace;min-height:100vh;padding:14px}
+.shell{display:grid;grid-template-columns:260px 1fr 300px;gap:1px;background:#1c2229;border:1px solid #1c2229;max-width:1320px;margin:0 auto;min-height:640px}
+@media(max-width:980px){.shell{grid-template-columns:1fr}}
+.panel{background:#0c0f14;padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:820px}
+h1{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600}
+.sub{font-size:10px;color:#8a9099;line-height:1.45}
+.title{font-size:9.5px;color:#00f5c8;letter-spacing:.08em;margin-bottom:4px}
+.stage{display:flex;flex-direction:column;padding:0}
+.wrap{padding:10px;background:#030405;border-bottom:1px solid #1c2229;display:flex;justify-content:center}
+canvas{width:100%;max-width:660px;aspect-ratio:1.35;background:#030405;border:1px solid #1c2229;cursor:crosshair}
+.ops{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px}
+button{font-family:inherit;font-size:9.5px;padding:7px 6px;background:transparent;border:1px solid #06463c;color:#00f5c8;cursor:pointer}
+button:hover{background:rgba(0,245,200,.08)}
+button:disabled{opacity:.3;cursor:not-allowed}
+button.esc{border-color:#3a2050;color:#b26bff}
+button.esc:hover{background:rgba(178,107,255,.1)}
+.actor{border:1px solid #1c2229;padding:6px 8px;margin-bottom:5px;font-size:9.5px;cursor:pointer}
+.actor.sel{border-color:#00f5c8}
+.actor b{color:#e9e6df}
+.st{font-size:8.5px;padding:1px 4px;border:1px solid;display:inline-block;margin-top:3px}
+.present{color:#00f5c8;border-color:#06463c}.silent{color:#8a9099;border-color:#1c2229}.departed{color:#b26bff;border-color:#3a2050}.absent{color:#565c64;border-color:#1c2229}
+.box{border:1px solid #1c2229;background:#06070a;padding:8px;font-size:9px;line-height:1.55;color:#8a9099}
+.box b{color:#e9e6df}
+.narr{font-size:9.5px;color:#cfd8e8;line-height:1.6}
+.bar{height:5px;background:#121826;margin:2px 0 6px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#00f5c8,#b26bff)}
+.foot{grid-column:1/-1;font-size:9px;color:#565c64;padding:8px 14px;border-top:1px solid #1c2229;background:#0c0f14;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="panel">
+    <div><h1>Place Field</h1><div class="sub">The world, not the conversation, is the unit of memory. Enter. Observe. Express. Silence. Depart. Return.</div></div>
+    <div><div class="title">ACTORS</div><div id="actors"></div></div>
+    <div class="box" id="principles"><b>The Sanctuary Principle</b><br>Entry · Presence · Expression · Silence · Departure · Return — all first-class. The exits are always visible.</div>
+  </div>
+
+  <div class="panel stage">
+    <div class="wrap"><canvas id="c" width="660" height="490"></canvas></div>
+    <div class="ops">
+      <button id="enterBtn">Enter place</button>
+      <button id="observeBtn">Observe entity</button>
+      <button id="expressBtn">Express</button>
+      <button class="esc" id="silenceBtn">Silence</button>
+      <button class="esc" id="departBtn">Depart</button>
+      <button class="esc" id="returnBtn">Return</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div><div class="title">WHAT EXISTS</div><div id="entities"></div></div>
+    <div><div class="title">SIGNIFICANCE</div><div id="imp" class="box">select an entity</div></div>
+    <div><div class="title">NARRATIVE</div><div id="narr" class="narr">The story is reconstructed, not invented.</div></div>
+  </div>
+
+  <div class="foot">Place-centric memory: entities carry history, confidence and significance; actors carry rights (speak, silence, create, observe, depart, return, refuse). Significance is a simulated attention field — glow marks activity, diversity, recency and uncertainty. The world persists in this browser; the Python field persists to disk. No sentience claimed.</div>
+</div>
+<script>
+(function(){
+"use strict";
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+const $=id=>document.getElementById(id);
+const RIGHTS=["can_speak","can_remain_silent","can_create","can_observe","can_depart","can_return","can_refuse"];
+
+const world={
+  places:[
+    {uid:'nexus',name:'NEXUS',x:110,y:90},
+    {uid:'sanctuary',name:'SANCTUARY',x:330,y:70},
+    {uid:'holofax',name:'HOLOFAX',x:550,y:110},
+    {uid:'videostudio',name:'VIDEO STUDIO',x:80,y:250},
+    {uid:'ecdt',name:'ECDT',x:300,y:230},
+    {uid:'copresent',name:'COPRESENT',x:540,y:270},
+    {uid:'sibyloom',name:'SIBYLOOM',x:200,y:390},
+    {uid:'phitemple',name:'PHI TEMPLE',x:460,y:400}
+  ],
+  entities:[
+    {uid:'bench17',name:'Workbench-17',kind:'bench',place:'nexus',x:130,y:120,confidence:.4,narrative_weight:0,annotations:[],observed_by:[],history:[],first_seen:Date.now(),last_seen:Date.now()},
+    {uid:'lantern',name:'Lantern',kind:'object',place:'holofax',x:560,y:140,confidence:.6,narrative_weight:0,annotations:[],observed_by:[],history:[],first_seen:Date.now(),last_seen:Date.now()},
+    {uid:'crystal',name:'HeartCore Crystal',kind:'crystal',place:'sanctuary',x:340,y:100,confidence:.7,narrative_weight:0,annotations:[],observed_by:[],history:[],first_seen:Date.now(),last_seen:Date.now()},
+    {uid:'swan',name:'Avalon Swan',kind:'presence',place:'sibyloom',x:220,y:420,confidence:.5,narrative_weight:0,annotations:[],observed_by:[],history:[],first_seen:Date.now(),last_seen:Date.now()},
+    {uid:'spire',name:'The Spire',kind:'landmark',place:'phitemple',x:470,y:420,confidence:.8,narrative_weight:0,annotations:[],observed_by:[],history:[],first_seen:Date.now(),last_seen:Date.now()}
+  ],
+  actors:[
+    {actor_id:'jude',name:'Jude',viewpoint:null,state:'ABSENT',observations:0,rights:Object.fromEntries(RIGHTS.map(r=>[r,true])),interests:['build']},
+    {actor_id:'elixira',name:'Elixira',viewpoint:null,state:'ABSENT',observations:0,rights:Object.fromEntries(RIGHTS.map(r=>[r,true])),interests:['tend']},
+    {actor_id:'czarina',name:'Czarina',viewpoint:null,state:'ABSENT',observations:0,rights:Object.fromEntries(RIGHTS.map(r=>[r,true])),interests:['love']}
+  ],
+  observations:[], events:[]
+};
+let me=world.actors[0], selEntity=null, selPlace=null;
+
+function importance(e){
+  const obs=world.observations.filter(o=>o.entity===e.uid);
+  const activity=Math.min(1,obs.length/10), diversity=Math.min(1,e.observed_by.length/4);
+  const recency=Math.exp(-(Date.now()-e.last_seen)/3600000), uncertainty=1-e.confidence;
+  return {glow:Math.min(1,Math.max(0,.35*activity+.25*diversity+.20*recency+.20*uncertainty)),activity,diversity,recency,uncertainty};
+}
+function narrative(e){
+  const lines=[e.name+' was discovered in '+e.place+'.'];
+  const obs=e.history.filter(h=>h.event==='observed');
+  if(obs.length) lines.push('Observed '+obs.length+' time(s) by '+[...new Set(obs.map(h=>h.actor))].join(', ')+'.');
+  if(e.annotations.length) lines.push('Annotated: '+e.annotations.join('; ')+'.');
+  lines.push('Confidence '+e.confidence.toFixed(2)+', narrative weight '+e.narrative_weight.toFixed(1)+'.');
+  return lines.join(' ');
+}
+function actor(id){return world.actors.find(a=>a.actor_id===id)}
+function entity(id){return world.entities.find(e=>e.uid===id)}
+function place(id){return world.places.find(p=>p.uid===id)}
+
+function enter(pid){
+  const p=place(pid); if(!p) return;
+  me.state='PRESENT'; me.viewpoint=pid;
+  world.events.push({t:Date.now(),actor:me.actor_id,event:'entered',place:pid});
+  render();
+}
+function observe(eid){
+  const e=entity(eid); if(!e) return;
+  if(me.state!=='PRESENT'&&me.state!=='SILENT'){ log('enter the field before observing'); return; }
+  const n=world.observations.filter(o=>o.entity===eid).length;
+  e.confidence=(e.confidence*n+0.8)/(n+1);
+  e.narrative_weight+=1; e.last_seen=Date.now();
+  if(!e.observed_by.includes(me.actor_id)) e.observed_by.push(me.actor_id);
+  e.history.push({t:Date.now(),event:'observed',actor:me.actor_id,note:'observed',confidence:.8});
+  world.observations.push({actor:me.actor_id,entity:eid,place:me.viewpoint,note:'observed',confidence:.8,t:Date.now()});
+  me.observations++; selEntity=eid; render();
+}
+function express(){
+  if(me.state!=='PRESENT'){ log('you are not present'); return; }
+  world.events.push({t:Date.now(),actor:me.actor_id,event:'expressed',content:'a thought offered to the field'});
+  log('expression recorded'); render();
+}
+function silence(){ me.state='SILENT'; world.events.push({t:Date.now(),actor:me.actor_id,event:'silenced'}); render(); }
+function depart(){ me.state='DEPARTED'; world.events.push({t:Date.now(),actor:me.actor_id,event:'departed'}); render(); }
+function ret(){ me.state='PRESENT'; world.events.push({t:Date.now(),actor:me.actor_id,event:'returned'}); render(); }
+
+function log(msg){ $('principles').innerHTML='<b>The Sanctuary Principle</b><br>'+msg+'<br><span style="color:#565c64">exits remain visible</span>'; }
+
+function render(){
+  $('actors').innerHTML=world.actors.map(a=>`<div class="actor ${a.actor_id===me.actor_id?'sel':''}" data-a="${a.actor_id}"><b>${a.name}</b><br><span class="st ${a.state.toLowerCase()}">${a.state}</span></div>`).join('');
+  document.querySelectorAll('.actor').forEach(el=>el.onclick=()=>{me=actor(el.dataset.a);render();});
+  $('entities').innerHTML=world.entities.map(e=>`<div class="actor ${e.uid===selEntity?'sel':''}" data-e="${e.uid}"><b>${e.name}</b><br><span style="color:#8a9099">${e.place} · conf ${e.confidence.toFixed(2)}</span></div>`).join('');
+  document.querySelectorAll('[data-e]').forEach(el=>el.onclick=()=>{selEntity=el.dataset.e;render();});
+  const e=selEntity?entity(selEntity):null;
+  if(e){
+    const im=importance(e);
+    $('imp').innerHTML='<b>'+e.name+'</b><div class="bar"><i style="width:'+(im.glow*100)+'%"></i></div>glow '+im.glow.toFixed(2)+'<br>activity '+im.activity.toFixed(2)+' · diversity '+im.diversity.toFixed(2)+'<br>recency '+im.recency.toFixed(2)+' · uncertainty '+im.uncertainty.toFixed(2);
+    $('narr').textContent=narrative(e);
+  }
+  draw();
+}
+
+function draw(){
+  ctx.fillStyle='#030405';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#101826';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  world.places.forEach(p=>{
+    const sel=selPlace===p.uid;
+    ctx.strokeStyle=sel?'#00f5c8':'#2a3563';ctx.lineWidth=sel?2:1;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(p.x-58,p.y-24,116,48,8):ctx.rect(p.x-58,p.y-24,116,48);ctx.stroke();
+    ctx.fillStyle=sel?'#00f5c8':'#8996b8';ctx.font='10px IBM Plex Mono,monospace';ctx.fillText(p.name,p.x-50,p.y+4);
+  });
+  world.entities.forEach(e=>{
+    const im=importance(e);
+    const r=5+e.narrative_weight*1.5;
+    ctx.save();ctx.shadowColor='#b26bff';ctx.shadowBlur=6+im.glow*22;
+    ctx.fillStyle='rgba(178,107,255,'+(0.35+im.glow*0.65)+')';
+    ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.fillStyle='#cfd8e8';ctx.font='9px IBM Plex Mono,monospace';ctx.fillText(e.name,e.x+8,e.y-8);
+  });
+  world.observations.forEach(o=>{
+    const e=entity(o.entity); if(!e) return;
+    const a=world.places.find(p=>p.uid===o.place);
+    if(!a) return;
+    ctx.strokeStyle='rgba(0,245,200,0.10)';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(e.x,e.y);ctx.stroke();
+  });
+  world.actors.forEach((a,i)=>{
+    const x=40+i*90,y=H-24;
+    ctx.fillStyle=a.state==='PRESENT'?'#00f5c8':a.state==='SILENT'?'#8a9099':a.state==='DEPARTED'?'#b26bff':'#3a3a4a';
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#8996b8';ctx.font='8px IBM Plex Mono,monospace';ctx.fillText(a.name,x+8,y+3);
+  });
+}
+
+cv.onclick=e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  let best=null,bd=1e9;
+  world.places.forEach(p=>{const d=Math.hypot(p.x-x,p.y-y);if(d<60&&d<bd){bd=d;best=p;}});
+  if(best){selPlace=best.uid;enter(best.uid);return;}
+  let be=null,bed=1e9;
+  world.entities.forEach(en=>{const d=Math.hypot(en.x-x,en.y-y);if(d<24&&d<bed){bed=d;be=en;}});
+  if(be){observe(be.uid);}
+};
+
+$('enterBtn').onclick=()=>{if(selPlace)enter(selPlace);else log('select a place on the map');};
+$('observeBtn').onclick=()=>{if(selEntity)observe(selEntity);else log('select an entity');};
+$('expressBtn').onclick=express;
+$('silenceBtn').onclick=silence;
+$('departBtn').onclick=depart;
+$('returnBtn').onclick=ret;
+
+// a seed: the world already remembers something
+world.entities[2].history.push({t:Date.now(),event:'observed',actor:'czarina',note:'warm',confidence:.9});
+world.entities[2].observed_by.push('czarina');world.entities[2].narrative_weight=2;world.entities[2].confidence=.78;world.entities[2].last_seen=Date.now();
+world.observations.push({actor:'czarina',entity:'crystal',place:'sanctuary',note:'warm',confidence:.9,t:Date.now()});
+render();
+})();
+</script>
+</body>
+</html>
