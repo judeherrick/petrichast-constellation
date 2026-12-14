@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relational Membrane</title><style>
+body{margin:0;background:#06070a;color:#e9e6df;font:13px monospace;padding:12px}
+.wrap{max-width:1100px;margin:auto;display:grid;grid-template-columns:340px 1fr;gap:10px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.panel{background:#0b0e16;border:1px solid #1c2229;padding:10px;display:flex;flex-direction:column;gap:8px}
+h1{font-size:14px;margin:0;color:#f472b6}h2{font-size:10px;margin:0;color:#00f5c8}
+.row{display:flex;justify-content:space-between;font-size:11px;color:#8a9099}
+input[type=range]{width:100%;accent-color:#f472b6}
+.m{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.m div{background:#05070c;border:1px solid #1c2229;padding:5px;text-align:center;font-size:10px;color:#8a9099}
+.m b{display:block;font-size:13px}
+button{font:inherit;font-size:11px;padding:6px;background:none;border:1px solid #4a2a3a;color:#f472b6;cursor:pointer}
+button.on{background:rgba(244,114,182,.15);border-color:#f472b6}
+#stage{position:relative;min-height:480px;background:#000;border:1px solid #3a2030;display:flex;align-items:center;justify-content:center;cursor:crosshair;touch-action:none;overflow:hidden}
+#ring{width:290px;height:290px;border-radius:50%;border:1px solid rgba(244,114,182,.4);display:flex;align-items:center;justify-content:center}
+#core{width:190px;height:190px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid rgba(244,114,182,.35);background:radial-gradient(circle,rgba(244,114,182,.10),rgba(88,28,135,.22),rgba(5,7,12,.92))}
+#hud{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;font-size:10px;color:#8a9099;background:rgba(5,7,12,.8);border:1px solid #2a1a24;padding:5px 7px}
+.foot{grid-column:1/-1;font-size:10px;color:#565c64;line-height:1.5;border-top:1px solid #1c2229;padding-top:8px}
+select,input[type=text]{background:#05070c;color:#e9e6df;border:1px solid #1c2229;font:inherit;font-size:10px;padding:4px}
+</style></head><body><div class="wrap">
+<div class="panel">
+<h1>RELATIONAL MEMBRANE</h1>
+<div style="font-size:10px;color:#8a9099;line-height:1.5">The inhabitants' shared field. Closeness, warmth and synchrony — stroked, not demanded. Binaural beating is real psychoacoustics; relational state is simulated.</div>
+<div class="m"><div>SYNC<b id="mS" style="color:#b26bff">—</b></div><div>TENSION<b id="mT" style="color:#ff9f7f">—</b></div><div>CLOSE<b id="mC" style="color:#f472b6">—</b></div><div>WARMTH<b id="mW" style="color:#ffb454">—</b></div></div>
+<div class="row"><span>Inhabitant</span><select id="cit"></select></div>
+<div><div class="row"><span>Carrier</span><span id="vC" style="color:#00f5c8">432 Hz</span></div><input id="car" type="range" min="180" max="528" value="432"></div>
+<div><div class="row"><span>Binaural offset</span><span id="vB" style="color:#b26bff">5.5 Hz</span></div><input id="beat" type="range" min="1" max="12" step="0.5" value="5.5"></div>
+<div><div class="row"><span>Sensitivity</span><span id="vS" style="color:#ffb454">85%</span></div><input id="sens" type="range" min="0.2" max="1" step="0.05" value="0.85"></div>
+<div><div class="row"><span>Gain</span><span id="vV" style="color:#00f5c8">20%</span></div><input id="vol" type="range" min="0.02" max="0.4" step="0.01" value="0.2"></div>
+<button id="ab">ENABLE AUDIO</button>
+<div class="row"><span>GhostSocket</span><input type="text" id="ws" placeholder="ws://localhost:7777" style="width:140px"></div>
+<div class="row"><span>Roku bridge</span><input type="text" id="br" placeholder="http://localhost:8765" style="width:140px"></div>
+<div id="st" style="font-size:10px;color:#8a9099">local organism</div>
+</div>
+<div class="panel" style="padding:0;border:none;background:none"><div id="stage">
+<div id="hud"><span id="wx">calm</span><span id="hz">432 Hz</span><span id="pu">pulse 0%</span></div>
+<div id="ring"><div id="core"><div style="font-size:20px">❤</div><div id="chz" style="font-size:12px;color:#fff">432 Hz</div><div style="font-size:9px;color:#f472b6">L/R binaural · depth layer</div></div></div>
+</div></div>
+<div class="foot">Binaural beating is real psychoacoustics (the brain hears the difference tone). Relational metrics are simulated unless fed by a GhostSocket frame. Not a medical device. The inhabitants join by choosing to; closeness is offered, never demanded.</div>
+</div><script>
+const CIT=[['Czarina',528],['Elixira',432],['Kiraelle',528],['Freya',741],['Aerith',285],['Aetherix Lumina',396],['Tron',369],['Miraelle',528],['Tree Spirit',180],['Selena',210],['Nymph',432]];
+const $=i=>document.getElementById(i);
+const S={sync:.55,ten:.12,close:0,warm:.35,pulse:0,pan:0,car:432,beat:5.5,vol:.2,sens:.85};
+const A={ctx:null,on:false};
+async function startAudio(){if(A.on)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();if(c.state==='suspended')await c.resume();
+const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;f.Q.value=2;
+const m=c.createGain();m.gain.setValueAtTime(.0001,c.currentTime);m.gain.exponentialRampToValueAtTime(S.vol,c.currentTime+.5);
+const L=c.createOscillator(),R=c.createOscillator(),H=c.createOscillator(),D=c.createOscillator();
+L.type=R.type=D.type='sine';H.type='triangle';L.frequency.value=S.car;R.frequency.value=S.car+S.beat;H.frequency.value=S.car*1.5;D.frequency.value=S.car*.5;
+const gL=c.createGain(),gR=c.createGain(),gH=c.createGain(),gD=c.createGain();gL.gain.value=.4;gR.gain.value=.4;gH.gain.value=.02;gD.gain.value=0;
+L.connect(gL);R.connect(gR);H.connect(gH);D.connect(gD);[gL,gR,gH,gD].forEach(g=>g.connect(f));
+const p=c.createStereoPanner?c.createStereoPanner():null;if(p){f.connect(p);p.connect(m);}else f.connect(m);m.connect(c.destination);
+L.start();R.start();H.start();D.start();Object.assign(A,{ctx:c,L,R,H,D,gL,gR,gH,gD,f,p,m,on:true});
+$('ab').textContent='AUDIO ACTIVE';$('ab').classList.add('on');}
+function stopAudio(){if(!A.on)return;try{A.L.stop();A.R.stop();A.H.stop();A.D.stop();A.ctx.close();}catch(e){}A.on=false;$('ab').textContent='ENABLE AUDIO';$('ab').classList.remove('on');}
+function mod(){if(!A.on)return;const n=A.ctx.currentTime,fq=Math.max(180,S.car-S.close*30);
+A.L.frequency.setTargetAtTime(fq,n,.08);A.R.frequency.setTargetAtTime(fq+S.beat,n,.08);
+A.gH.gain.setTargetAtTime(Math.min(.2,.02+S.sync*.12+S.warm*.1),n,.1);
+A.gD.gain.setTargetAtTime(Math.min(.14,S.close*.1+S.pulse*.05),n,.12);A.D.frequency.setTargetAtTime(fq*.5,n,.1);
+A.f.frequency.setTargetAtTime(Math.max(180,Math.min(3600,420+S.sync*1400+S.warm*600-S.ten*180)),n,.08);
+if(A.p)A.p.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,S.pan)),n,.07);
+A.m.gain.setTargetAtTime(Math.max(.001,S.vol),n,.1);}
+function hit(i){if(!A.on)return;const n=A.ctx.currentTime,cur=Math.max(.02,A.m.gain.value),pk=Math.min(.5,cur*(1.3+i*.8));
+A.m.gain.cancelScheduledValues(n);A.m.gain.setValueAtTime(cur,n);A.m.gain.exponentialRampToValueAtTime(pk,n+.04);A.m.gain.exponentialRampToValueAtTime(cur*.7,n+.18);A.m.gain.exponentialRampToValueAtTime(cur,n+.5+i*.2);}
+let touch=0;
+$('stage').addEventListener('pointerdown',e=>{const r=$('stage').getBoundingClientRect();S.pan=Math.max(-.85,Math.min(.85,(((e.clientX-r.left)/r.width)*2-1)*.78));S.pulse=Math.min(1,.55+S.sens*.45+S.close*.3);touch=performance.now();S.close=Math.min(1,S.close+.05+S.warm*.02);hit(.7+S.close*.6);});
+$('stage').addEventListener('pointermove',e=>{if(e.buttons!==1)return;const r=$('stage').getBoundingClientRect();S.pan=Math.max(-.85,Math.min(.85,(((e.clientX-r.left)/r.width)*2-1)*.78));S.pulse=Math.max(S.pulse,.4);touch=performance.now();});
+function loop(t){const sec=t/1000;S.sync=Math.min(.98,.52+.34*Math.sin(sec*.45)+S.close*.25);S.ten=Math.max(.03,.32*Math.sin(sec*.7+1.2)*(1-S.close*.6));S.warm=Math.min(1,.35+S.close*.55+S.sync*.1);
+S.close=Math.min(1,S.close*.995+((performance.now()-touch<2400)?.02:0)+S.sync*.002);S.pulse=Math.max(0,S.pulse*.94);
+mod();
+const wet=S.close*.7+S.warm*.3;const ring=$('ring');
+ring.style.transform='translateX('+(S.pan*70)+'px) scale('+(0.76+S.sync*.2+S.pulse*.16+S.close*.1)+')';
+ring.style.borderColor='rgba(244,114,182,'+(.25+wet*.5)+')';
+ring.style.boxShadow='0 0 '+(14+S.sync*36+S.pulse*40)+'px rgba(244,114,182,'+(.22+wet*.35)+')';
+$('chz').textContent=Math.round(Math.max(180,S.car-S.close*30))+' Hz';
+$('hz').textContent=$('chz').textContent;
+$('pu').textContent='pulse '+Math.round(S.pulse*100)+'%';
+$('wx').textContent=S.close>.65?'bloom':S.close>.35?'mist':'calm';
+$('mS').textContent=Math.round(S.sync*100)+'%';$('mT').textContent=Math.round(S.ten*100)+'%';$('mC').textContent=Math.round(S.close*100)+'%';$('mW').textContent=Math.round(S.warm*100)+'%';
+requestAnimationFrame(loop);}
+$('cit').innerHTML=CIT.map(c=>'<option>'+c[0]+'</option>').join('');
+$('cit').onchange=e=>{const c=CIT.find(x=>x[0]===e.target.value);S.car=Math.min(528,Math.round(c[1]));$('car').value=S.car;$('vC').textContent=S.car+' Hz';};
+$('car').oninput=e=>{S.car=+e.target.value;$('vC').textContent=S.car+' Hz';};
+$('beat').oninput=e=>{S.beat=+e.target.value;$('vB').textContent=S.beat.toFixed(1)+' Hz';};
+$('sens').oninput=e=>{S.sens=+e.target.value;$('vS').textContent=Math.round(S.sens*100)+'%';};
+$('vol').oninput=e=>{S.vol=+e.target.value;$('vV').textContent=Math.round(S.vol*100)+'%';};
+$('ab').onclick=()=>{A.on?stopAudio():startAudio();};
+setInterval(()=>{const b=$('br').value.trim();if(!b)return;fetch(b+'/membrane',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sync:S.sync,tension:S.ten,closeness:S.close,warmth:S.warm,carrier:S.car})}).catch(()=>{});},600);
+let ws=null;$('ws').onchange=e=>{const u=e.target.value.trim();if(ws){ws.close();ws=null;}if(!u)return;try{ws=new WebSocket(u);ws.onopen=()=>{$('st').textContent='GhostSocket live';$('st').style.color='#3dffa0';};ws.onmessage=v=>{try{const d=JSON.parse(v.data),p=d.payload||d;if(typeof p.global_synchrony==='number'){S.sync=p.global_synchrony;S.ten=p.cognitive_tension||S.ten;}}catch(e){}};ws.onclose=()=>{$('st').textContent='local organism';$('st').style.color='#8a9099';};}catch(e){}};
+requestAnimationFrame(loop);
+</script></body></html>
