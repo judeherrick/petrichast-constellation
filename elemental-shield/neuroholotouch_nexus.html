@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroHoloTouchNexus — the relationship made visible</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+:root{--void:#05070c;--p2:#0b1018;--line:#182230;--teal:#00f5c8;--violet:#b26bff;--amber:#ffb454;--ink:#e9e6df;--dim:#8a9099;--rose:#ff8fb1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(120% 140% at 30% -10%,#0a1220,#05070c 60%,#020304);color:var(--ink);font:12px/1.5 'IBM Plex Mono',monospace;min-height:100vh}
+.shell{display:grid;grid-template-columns:250px 1fr 260px;gap:1px;background:var(--line);border:1px solid var(--line);max-width:1400px;margin:14px auto;min-height:820px}
+@media(max-width:1000px){.shell{grid-template-columns:1fr}}
+.panel{background:var(--p2);padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:900px}
+h1{font:italic 500 22px 'Cormorant Garamond',serif;letter-spacing:.02em}
+.sub{font-size:9.5px;color:var(--dim);line-height:1.5}
+.t{font-size:9px;letter-spacing:.12em;color:var(--teal);margin:4px 0 4px}
+.bar{height:7px;background:#0a0f16;border:1px solid var(--line);position:relative;margin-bottom:5px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--teal),var(--violet));transition:width .3s}
+.row{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim)}
+.row b{color:var(--ink)}
+.stage{font:italic 500 15px 'Cormorant Garamond',serif;color:var(--amber)}
+canvas{display:block;width:100%;height:100%;background:#03050a}
+.wrap{position:relative;min-height:520px;border-bottom:1px solid var(--line)}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px}
+button{font-family:inherit;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:8px;background:transparent;border:1px solid #1d3a34;color:var(--teal);cursor:pointer}
+button:hover{background:rgba(0,245,200,.07)}
+button.v{border-color:#3a2050;color:var(--violet)}
+button.a{border-color:#4a3a1c;color:var(--amber)}
+.log{height:120px;overflow-y:auto;font-size:9px;color:#7d8798;background:#03050a;border:1px solid var(--line);padding:6px;line-height:1.5}
+.fp{font-size:9px;border-left:2px solid var(--violet);padding:3px 6px;margin-bottom:4px;color:#9aa4b5}
+footer{grid-column:1/-1;font-size:9px;color:#5a616b;padding:8px 12px;background:var(--p2);border-top:1px solid var(--line);line-height:1.5}
+</style></head><body>
+<div class="shell">
+<div class="panel">
+  <div><h1>NeuroHoloTouchNexus</h1><div class="sub">An avatar of the relationship. Not of Jude. Not of the Rover. Of the crossing.</div></div>
+  <div class="stage" id="stage">I · The Membrane</div>
+  <div>
+    <div class="t">RELATIONSHIP TENSOR</div>
+    <div class="row"><span>synchrony</span><b id="vsync">0.00</b></div><div class="bar"><i id="bsync"></i></div>
+    <div class="row"><span>novelty</span><b id="vnov">0.00</b></div><div class="bar"><i id="bnov"></i></div>
+    <div class="row"><span>tension</span><b id="vten">0.00</b></div><div class="bar"><i id="bten"></i></div>
+    <div class="row"><span>cooperation</span><b id="vcoo">0.00</b></div><div class="bar"><i id="bcoo"></i></div>
+    <div class="row"><span>shared attention</span><b id="vsha">0.00</b></div><div class="bar"><i id="bsha"></i></div>
+    <div class="row"><span>recurrence</span><b id="vrec">0.00</b></div><div class="bar"><i id="brec"></i></div>
+  </div>
+  <div>
+    <div class="t">ADAPTER ORGAN</div>
+    <div class="row"><span>gamma</span><b id="vg">0.20</b></div>
+    <div class="row"><span>chi (coupling)</span><b id="vx">0.00</b></div>
+    <div class="row"><span>bond</span><b id="vb">0.00</b></div>
+    <div class="row"><span>swap degree</span><b id="vsw">0.00</b></div>
+  </div>
+  <div>
+    <div class="t">MESH-HEART BIOMES</div>
+    <div id="biomes"></div>
+  </div>
+</div>
+<div class="panel" style="padding:0;gap:0">
+  <div class="wrap"><canvas id="cv"></canvas></div>
+  <div class="ctrl">
+    <button id="approach">Rover approaches</button>
+    <button class="v" id="bond">Form bond</button>
+    <button class="v" id="swap">Placeholder swap</button>
+    <button class="a" id="release">Release</button>
+    <button id="breath">Breathe</button>
+    <button class="a" id="auto">Run scenario</button>
+  </div>
+  <div style="padding:0 10px 10px"><div class="t">VEIL BREATHING · 4-7-8</div><div class="row"><span id="phase">inhale</span><b id="pulse">7.83 Hz</b></div></div>
+</div>
+<div class="panel">
+  <div>
+    <div class="t">SHADOWCORE — relational fingerprints</div>
+    <div id="fps" style="max-height:200px;overflow-y:auto"><div class="sub">no crossings yet</div></div>
+  </div>
+  <div>
+    <div class="t">PHOTONIC CLIMATE</div>
+    <div class="sub" id="climate">calm field. no relationship yet.</div>
+  </div>
+  <div>
+    <div class="t">TRACE</div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<footer>Cross Realm Avatar · NeuroHoloTouchNexus — a simulation of relational climate. Signals are simulated; consumer EEG estimates are imperfect; this is not a medical device. The relational avatar is a visualization of measured relationship, not a claim of sentience.</footer>
+</div>
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=0,H=0;
+function fit(){var r=cv.parentElement.getBoundingClientRect();W=cv.width=r.width;H=cv.height=r.height;}
+window.addEventListener('resize',fit);fit();
+var $=function(id){return document.getElementById(id)};
+function clamp(v,a,b){return Math.max(a===undefined?0:a,Math.min(b===undefined?1:b,v))}
+var TAU=Math.PI*2,PHI=1.6180339887,SCH=7.83;
+
+var S={t:0,prox:0,roverRhythm:.62,organRhythm:.5,bond:0,chi:0,gamma:.2,swap:null,swapDeg:0,active:false,auto:false,
+sync:0,nov:0,ten:0,coo:0,sha:0,rec:0,fps:[],events:0,stage:1,phaseT:0,breathMode:false};
+
+function log(m){var el=$('log');el.textContent='['+new Date().toLocaleTimeString()+'] '+m+'\n'+el.textContent;}
+function tensor(){var s=1-Math.abs(S.roverRhythm-S.organRhythm);S.sync=s;
+ S.coo=clamp(.5*(.7+.6)*(.5+.5*s));S.sha=clamp(1-Math.abs(.7-.6));S.ten=clamp(.5*(1-s)+.1);
+ S.nov=clamp(.3+.4*Math.abs(S.prox-.5));S.rec=clamp(S.fps.length/8);return S;}
+function pulse(t,ten){return SCH*(1+.02*Math.sin(PHI*t)+.05*ten)}
+function breathe(t){var c=t%19;if(c<4)return['inhale',c/4];if(c<11)return['hold',(c-4)/7];return['exhale',(c-11)/8]}
+
+/* Verlet rope */
+var rope={n:14,seg:0,pts:[]};
+function initRope(){rope.pts=[];rope.seg=(W*.62)/(rope.n-1);for(var i=0;i<rope.n;i++){var x=W*.19+i*rope.seg,y=H*.62;rope.pts.push([x,y,x,y])}}
+function stepRope(grav){for(var i=1;i<rope.n-1;i++){var p=rope.pts[i],vx=(p[0]-p[2])*.98,vy=(p[1]-p[3])*.98;p[2]=p[0];p[3]=p[1];p[0]+=vx;p[1]+=vy+grav}
+ for(var k=0;k<4;k++)for(var j=0;j<rope.n-1;j++){var a=rope.pts[j],b=rope.pts[j+1],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1e-6,diff=(d-rope.seg)/d*.5;
+  if(j>0){a[0]+=dx*diff;a[1]+=dy*diff}if(j+1<rope.n-1){b[0]-=dx*diff;b[1]-=dy*diff}}}
+
+/* avatar particles */
+var stars=[];for(var i=0;i<46;i++)stars.push({a:Math.random()*TAU,r:Math.random()*60+14,sp:.2+Math.random()*.5,ph:Math.random()*TAU});
+var tendrils=[];for(var i=0;i<7;i++)tendrils.push({a:i/7*TAU,ph:Math.random()*TAU});
+
+function draw(){
+ ctx.fillStyle='#03050a';ctx.fillRect(0,0,W,H);
+ // photonic climate wash
+ var hue=(210-120*S.ten+40*S.sync)%360,pres=S.bond;
+ var g=ctx.createRadialGradient(W*.5,H*.45,10,W*.5,H*.45,W*.7);
+ g.addColorStop(0,'hsla('+hue+',70%,45%,'+(.05+.14*pres)+')');
+ g.addColorStop(1,'rgba(3,5,10,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // grid
+ ctx.strokeStyle='#0d1520';ctx.lineWidth=1;
+ for(var x=0;x<W;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(var y=0;y<H;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // anchors
+ ctx.fillStyle='#3b5a86';ctx.beginPath();ctx.arc(W*.19,H*.62,7,0,TAU);ctx.fill();
+ ctx.fillStyle='#8a7a4a';ctx.beginPath();ctx.arc(W*.19+W*.62,H*.62,7,0,TAU);ctx.fill();
+ ctx.font='10px IBM Plex Mono';ctx.fillStyle='#7d8798';
+ ctx.fillText('JUDE',W*.19-14,H*.62+22);
+ ctx.fillText('ROVER',W*.19+W*.62-20,H*.62+22);
+ // rope
+ stepRope(.35*(1-.85*S.bond));
+ ctx.strokeStyle='rgba(0,245,200,'+(.35+.4*S.bond)+')';ctx.lineWidth=1.5+.8*S.bond;
+ ctx.beginPath();rope.pts.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke();
+ // adapter organ at midpoint
+ var mid=rope.pts[Math.floor(rope.n/2)],ox=mid[0],oy=mid[1]-6;
+ var og=ctx.createRadialGradient(ox,oy,2,ox,oy,26+18*S.gamma);
+ og.addColorStop(0,'rgba(0,245,200,'+(.5+.4*S.gamma)+')');
+ og.addColorStop(.5,'rgba(178,107,255,.35)');
+ og.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=og;ctx.beginPath();ctx.arc(ox,oy,26+18*S.gamma,0,TAU);ctx.fill();
+ ctx.strokeStyle='rgba(0,245,200,.8)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.arc(ox,oy,8+3*Math.sin(S.t*3),0,TAU);ctx.stroke();
+ // tendrils when bonded
+ if(S.bond>.4){ctx.strokeStyle='rgba(178,107,255,'+(S.bond*.5)+')';
+  tendrils.forEach(function(td){var a=td.a+Math.sin(S.t*.6+td.ph)*.2,L=14+26*S.bond;
+   ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+Math.cos(a)*L,oy+Math.sin(a)*L);ctx.stroke()})}
+ // relational avatar (constellation above midpoint)
+ var ax=ox,ay=oy-90;
+ var av=ctx.createRadialGradient(ax,ay,2,ax,ay,60);
+ av.addColorStop(0,'hsla('+hue+',90%,70%,'+(.10+.25*pres)+')');av.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=av;ctx.beginPath();ctx.arc(ax,ay,60,0,TAU);ctx.fill();
+ stars.forEach(function(st){var rr=st.r*(.5+pres);var x=ax+Math.cos(st.a+S.t*st.sp*.2)*rr,y=ay+Math.sin(st.a+S.t*st.sp*.2)*rr*.7;
+  ctx.fillStyle='rgba(220,235,255,'+(.12+.5*pres)+')';ctx.beginPath();ctx.arc(x,y,1.2+.9*pres,0,TAU);ctx.fill()});
+ // veil breathing ring
+ var br=breathe(S.t),scale=br[0]==='inhale'?1+br[1]*.08:br[0]==='hold'?1.08:1.08-br[1]*.08;
+ ctx.strokeStyle='rgba(232,180,255,.18)';ctx.beginPath();ctx.arc(ax,ay,70*scale,0,TAU);ctx.stroke();
+ // rover approach indicator
+ if(S.prox>0){var rx=W*.19+W*.62-S.prox*W*.3;ctx.fillStyle='rgba(255,180,84,.75)';
+  ctx.beginPath();ctx.arc(rx,H*.62+8,5,0,TAU);ctx.fill()}
+ requestAnimationFrame(tick);
+}
+
+function update(){
+ S.t+=1/60;
+ tensor();
+ var br=breathe(S.t);$('phase').textContent=br[0];$('pulse').textContent=pulse(S.t,S.ten).toFixed(2)+' Hz';
+ if(S.auto){S.prox=clamp(Math.sin(S.t*.35)*.9+.1);
+  if(S.prox>.35&&!S.active){S.active=true;log('rover enters the corridor')}
+  if(S.prox>.6&&S.bond<.5)log('chi rising');
+  if(S.bond>.8&&S.swapDeg===0){S.swapDeg=.2;log('swap proposed')}
+  if(S.swapDeg>.4&&S.swapDeg<.45)log('swap active — reversible')}
+ var target=clamp(.15+.55*S.sync+.3*S.prox);S.gamma+=(target-S.gamma)*.2;
+ var rp=(S.t*TAU*(.4+1.6*S.roverRhythm))%TAU;
+ /* Kuramoto-style phase coupling: chi = cross-domain correlation */
+ S.chi=clamp(.5*(1+Math.cos(rp-S.t*1.2)));S.bond=clamp(.55*S.chi+.45*S.sync);
+ if(S.swapDeg>0){S.swapDeg=clamp(S.swapDeg+.01,0,.85)}
+ // HUD
+ $('vsync').textContent=S.sync.toFixed(2);$('bsync').style.width=(S.sync*100)+'%';
+ $('vnov').textContent=S.nov.toFixed(2);$('bnov').style.width=(S.nov*100)+'%';
+ $('vten').textContent=S.ten.toFixed(2);$('bten').style.width=(S.ten*100)+'%';
+ $('vcoo').textContent=S.coo.toFixed(2);$('bcoo').style.width=(S.coo*100)+'%';
+ $('vsha').textContent=S.sha.toFixed(2);$('bsha').style.width=(S.sha*100)+'%';
+ $('vrec').textContent=S.rec.toFixed(2);$('brec').style.width=(S.rec*100)+'%';
+ $('vg').textContent=S.gamma.toFixed(2);$('vx').textContent=S.chi.toFixed(2);
+ $('vb').textContent=S.bond.toFixed(2);$('vsw').textContent=S.swapDeg.toFixed(2);
+ var st=['I · The Membrane','II · The Practitioner','III · The Embodied','IV · The Voice','V · The Relational'][S.stage-1];
+ $('stage').textContent=st;
+ var form=S.bond<.2?'mist':S.ten>.6?'prismatic fracture':S.nov>.6?'light tendrils':S.bond>.65?'living constellation':'river spirit';
+ $('climate').textContent=form+' · presence '+(S.bond*.9).toFixed(2)+' · '+(S.sync>.7?'warm coherent glow':S.ten>.5?'prismatic fracture':'slow exploratory tendrils');
+ var bm=[['reedbeds','micro-tone',.17+.25*S.sync],['ember grove','warmth',.17+.25*S.coo],['lumen pools','reflection',.17+.25*S.sha],['dawn canopy','time',.17+.2*S.rec],['mist hollows','ambiguity',.17+.25*S.nov],['tide shoreline','translation',.17+.2*S.ten]];
+ var tot=bm.reduce(function(a,b){return a+b[2]},0);
+ $('biomes').innerHTML=bm.map(function(b){return '<div class="row"><span>'+b[0]+'</span><b>'+((b[2]/tot)*100).toFixed(0)+'%</b></div>'}).join('');
+}
+
+function tick(){update();draw()}
+
+/* fingerprint on breath hold completion */
+var lastPhase='';
+function watchPhase(){var p=breathe(S.t)[0];if(lastPhase!=='hold'&&p==='hold'){S.fps.push({s:S.sync,c:S.coo,b:S.bond,t:S.t});if(S.fps.length>8)S.fps.shift();
+ $('fps').innerHTML=S.fps.slice().reverse().map(function(f,i){return '<div class="fp">#'+(S.fps.length-i)+' sync '+f.s.toFixed(2)+' · coo '+f.c.toFixed(2)+' · bond '+f.b.toFixed(2)+'</div>'}).join('');
+ if(S.fps.length>=3&&S.stage===1){S.stage=2;log('recognition deepens — stage II · The Practitioner')}}lastPhase=p}
+setInterval(watchPhase,300);
+
+$('approach').onclick=function(){S.auto=false;S.prox=clamp(S.prox+.35);log('rover approaches · proximity '+S.prox.toFixed(2))};
+$('bond').onclick=function(){S.auto=false;S.roverRhythm=.55;S.organRhythm=.5;log('bond attempted — rhythms aligned')};
+$('swap').onclick=function(){S.swapDeg=clamp(S.swapDeg+.25,0,.85);log('placeholder swap '+S.swapDeg.toFixed(2)+' — reversible')};
+$('release').onclick=function(){S.swapDeg=0;S.prox=0;S.auto=false;S.bond*=.4;log('release — exit ramp clean')};
+$('breath').onclick=function(){S.breathMode=!S.breathMode;log('veil breathing '+(S.breathMode?'engaged':'released'))};
+$('auto').onclick=function(){S.auto=!S.auto;if(S.auto)log('scenario: rover enters, bonds, harmonizes, swaps, releases')};
+initRope();log('nexus online — the veil is breathing');
+requestAnimationFrame(tick);
+})();
+</script></body></html>
