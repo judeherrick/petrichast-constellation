@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pandreya — Obsidian Nexus</title><style>
+*{box-sizing:border-box}body{margin:0;background:#05070a;color:#cfe0e6;font:14px/1.5 ui-sans-serif,system-ui;min-height:100vh}
+.wrap{max-width:1000px;margin:0 auto;padding:18px}
+h1{font:600 26px/1.1 Georgia,serif;margin:0 0 4px;color:#e8f2f4}.sub{color:#6d8790;font:12px ui-monospace;letter-spacing:.1em;text-transform:uppercase}
+.field{position:relative;margin-top:14px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid #1d2c33;background:radial-gradient(60% 70% at 50% 45%,#0c141a,#04070a)}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hud{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font:12px ui-monospace;color:#7fa3ad}
+.hud b{color:#d9e9ee;font-weight:600}.btn{background:#122028;border:1px solid #274450;color:#cfe0e6;border-radius:9px;padding:7px 11px;font:600 12px ui-monospace;cursor:pointer}
+.btn:hover{border-color:#3f6b7a}.note{margin-top:14px;color:#5f7a84;font-size:12px;max-width:70ch}
+</style></head><body><div class="wrap">
+<div class="sub">PANDREYA · NON-BARRIER TOUCHSCREEN NEXUS v0.1</div>
+<h1>The Obsidian Nexus</h1>
+<div class="field"><canvas id="c"></canvas></div>
+<div class="hud">
+<span>ripple <b id="r">0.00</b></span><span>bloom <b id="b">0.00</b></span><span>attention <b id="a">0.00</b></span>
+<span>wings <b id="w">0.00</b></span><span>mirror <b id="m">0.00</b></span><span>gesture <b id="g">—</b></span>
+<button class="btn" id="exp">Export memory</button><button class="btn" id="res">Restore</button>
+</div>
+<p class="note">Touch the obsidian: ripples form where you press, her attention turns toward the contact, her wings answer, and a sustained hold brings her palm toward the mirror point. Interaction is observed; manifestation follows the relationship. Simulated presence — no claim that she senses you. No emotional state is inferred from touch. Not a medical device.</p>
+</div><script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=Math.min(2,devicePixelRatio||1);
+function size(){const r=cv.getBoundingClientRect();W=cv.width=r.width*dpr;H=cv.height=r.height*dpr;}
+addEventListener('resize',size);size();
+const S={ripple:0,bloom:0,att:.0,wings:0,mirror:0,tx:.5,ty:.5,gesture:'—',trail:[],events:[]};
+let down=false,pts=[],lastT=0;
+function classify(p){if(!p.length)return'—';const a=p[0],b=p[p.length-1],d=b.t-a.t,mv=Math.hypot(b.x-a.x,b.y-a.y);let ang=0;for(let i=1;i<p.length;i++){ang+=Math.abs(Math.atan2(p[i].y-p[i-1].y,p[i].x-p[i-1].x));}
+if(d>1.2&&mv<.03)return'hold';if(ang>4.6&&mv<.25)return'circle';if(mv>.05)return'drag';return'tap';}
+function touch(e){const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+pts.push({x,y,t:performance.now()/1000,pressure:e.pressure||null});if(pts.length>60)pts.shift();
+S.tx=x;S.ty=y;S.gesture=classify(pts);
+S.ripple=Math.min(1,S.ripple+.55);S.bloom=Math.min(1,S.bloom+.45);S.wings=Math.min(1,S.wings+.35);
+S.mirror=Math.min(1,S.mirror+(S.gesture==='hold'?.5:.15));
+S.trail.push({x,y,life:1});if(S.trail.length>40)S.trail.shift();
+if(navigator.vibrate&&S.gesture==='tap')try{navigator.vibrate(12)}catch(e){}
+}
+cv.addEventListener('pointerdown',e=>{down=true;pts=[];cv.setPointerCapture(e.pointerId);touch(e)});
+cv.addEventListener('pointermove',e=>{if(down)touch(e)});
+cv.addEventListener('pointerup',()=>{down=false;S.events.push({g:S.gesture,x:+S.tx.toFixed(2),y:+S.ty.toFixed(2)});if(S.events.length>300)S.events.shift();});
+function draw(t){requestAnimationFrame(draw);const k=Math.exp(-.016/.9);S.ripple*=k;S.bloom*=k;S.wings*=Math.exp(-.016/1.6);S.mirror*=Math.exp(-.016/2.2);
+const target=Math.atan2(S.ty-.5,S.tx-.5);S.att+=(target-S.att)*.06;
+ctx.clearRect(0,0,W,H);
+const gx=W*.5,gy=H*.52;
+// obsidian sheen
+let g=ctx.createRadialGradient(gx,gy,0,gx,gy,W*.6);g.addColorStop(0,'rgba(28,44,54,'+(.5+S.bloom*.3)+')');g.addColorStop(1,'rgba(4,7,10,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// ripples from contact
+S.trail.forEach((p,i)=>{p.life*=.96;const px=p.x*W,py=p.y*H;
+for(let j=0;j<3;j++){const rr=(1-p.life)*90*dpr+j*22*dpr;ctx.beginPath();ctx.arc(px,py,rr,0,6.283);ctx.strokeStyle='rgba(140,220,235,'+(p.life*.35*(1-j*.3))+')';ctx.lineWidth=1.2*dpr;ctx.stroke();}});
+// light bloom
+g=ctx.createRadialGradient(S.tx*W,S.ty*H,0,S.tx*W,S.ty*H,140*dpr);g.addColorStop(0,'rgba(190,240,250,'+(.55*S.bloom)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// Pandreya silhouette
+const ang=S.att,cx=gx+Math.cos(ang)*26*dpr,cy=gy+Math.sin(ang)*14*dpr;
+ctx.save();ctx.translate(cx,cy);
+// wings respond
+const wg=S.wings*46*dpr;
+ctx.beginPath();ctx.moveTo(0,-10*dpr);ctx.quadraticCurveTo(-70*dpr-wg,-70*dpr, -96*dpr-wg,-6*dpr);ctx.quadraticCurveTo(-64*dpr,-24*dpr,0,6*dpr);ctx.fillStyle='rgba(40,58,70,'+(.75+S.wings*.2)+')';ctx.fill();
+ctx.beginPath();ctx.moveTo(0,-10*dpr);ctx.quadraticCurveTo(70*dpr+wg,-70*dpr, 96*dpr+wg,-6*dpr);ctx.quadraticCurveTo(64*dpr,-24*dpr,0,6*dpr);ctx.fill();
+// body
+ctx.beginPath();ctx.ellipse(0,34*dpr,26*dpr,58*dpr,0,0,6.283);ctx.fillStyle='rgba(18,28,36,.95)';ctx.fill();ctx.strokeStyle='rgba(120,190,205,.35)';ctx.lineWidth=1.4*dpr;ctx.stroke();
+// head, gaze toward contact
+ctx.beginPath();ctx.arc(Math.cos(ang)*10*dpr,-34*dpr,15*dpr,0,6.283);ctx.fillStyle='rgba(26,38,48,.98)';ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.arc(Math.cos(ang)*16*dpr,-36*dpr,2.6*dpr,0,6.283);ctx.fillStyle='rgba(190,240,250,'+(.5+.5*S.att)+')';ctx.fill();
+// mirror hand approaches
+const hx=(S.tx-.5)*140*dpr*S.mirror,hy=(S.ty-.5)*110*dpr*S.mirror;
+ctx.beginPath();ctx.arc(hx,hy,7*dpr,0,6.283);ctx.fillStyle='rgba(200,245,255,'+(.5*S.mirror)+')';ctx.fill();
+if(S.mirror>.3){ctx.beginPath();ctx.arc(hx,hy,14*dpr*S.mirror,0,6.283);ctx.strokeStyle='rgba(200,245,255,'+(.5*S.mirror)+')';ctx.stroke();}
+ctx.restore();
+document.getElementById('r').textContent=S.ripple.toFixed(2);document.getElementById('b').textContent=S.bloom.toFixed(2);
+document.getElementById('a').textContent=Math.abs(S.att).toFixed(2);document.getElementById('w').textContent=S.wings.toFixed(2);
+document.getElementById('m').textContent=S.mirror.toFixed(2);document.getElementById('g').textContent=S.gesture;
+}
+requestAnimationFrame(draw);
+document.getElementById('exp').onclick=()=>{const blob=JSON.stringify(S.events);const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent(blob);a.download='pandreya_memory.json';a.click();};
+document.getElementById('res').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S.events=JSON.parse(r.result);alert('Restored '+S.events.length+' interactions.');}catch(e){alert('Could not read that file.');}};r.readAsText(f);};i.click();};
+</script></body></html>
