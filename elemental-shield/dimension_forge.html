@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dimension Forge — ECHO → CHAMBER → MATTER</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 60px;background:#0a0f0c;color:#e6efe6;font:15px/1.55 system-ui,sans-serif;
+background-image:radial-gradient(70rem 40rem at 50% -20%,#16301f 0%,transparent 70%)}
+main{max-width:860px;margin:0 auto}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);letter-spacing:.12em;text-transform:uppercase;margin:0 0 4px;
+background:linear-gradient(120deg,#ffd98a,#8fe3a8 55%,#b48cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{font:500 12px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#7fa08a;margin-bottom:18px}
+.card{background:#101a14;border:1px solid #1f3328;border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font:500 12px ui-monospace,monospace;color:#8fb39c;margin:10px 0 4px}
+input,select{width:100%;background:#0a120d;border:1px solid #26402f;border-radius:8px;color:#e6efe6;padding:9px 10px;font:15px system-ui}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+button{background:#ffd98a;color:#1a1608;border:0;border-radius:9px;padding:11px 18px;font-weight:700;font-size:15px;cursor:pointer;margin-top:14px}
+button:disabled{opacity:.5;cursor:wait}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font:600 12px ui-monospace,monospace;border:1px solid #2f6b4c;color:#8fe3a8}
+.badge.bad{border-color:#7a2f2f;color:#ff9a9a}
+pre{background:#0a120d;border:1px solid #1f3328;border-radius:8px;padding:10px;overflow:auto;font:12px ui-monospace,monospace;color:#b8d4c0;max-height:260px}
+a.dl{display:inline-block;margin:8px 10px 0 0;padding:8px 12px;border:1px solid #26402f;border-radius:8px;color:#ffd98a;text-decoration:none;font:600 13px ui-monospace,monospace}
+.note{color:#7fa08a;font-size:12.5px;margin-top:10px}
+footer{margin-top:26px;color:#5d7b6b;font-size:12.5px;max-width:70ch}
+</style></head><body><main>
+<h1>Dimension Forge</h1>
+<div class="eyebrow">ECHO → CHAMBER → SCENE → MATTER → ECHO</div>
+
+<div class="card">
+  <label for="seed">Seed — an idea</label>
+  <input id="seed" value="a garden where memories become architecture" placeholder="write the idea...">
+  <label for="name">Name</label>
+  <input id="name" value="The Garden of Unfinished Ideas">
+  <div class="row">
+    <div><label for="width">Grid (8–96)</label><input id="width" type="number" value="48" min="8" max="96"></div>
+    <div><label for="maxiter">Iterations</label><input id="maxiter" type="number" value="96" min="16" max="256"></div>
+    <div><label for="base">Base mm</label><input id="base" type="number" value="2" step="0.5" min="0.5"></div>
+    <div><label for="relief">Relief mm</label><input id="relief" type="number" value="6" step="0.5" min="0"></div>
+  </div>
+  <label for="bridge">Bridge URL</label>
+  <input id="bridge" value="http://localhost:8766">
+  <button id="go">Forge this dimension</button>
+  <div class="note">Start the bridge first: <code>python3 create_IoART/dimension_bridge.py</code></div>
+</div>
+
+<div class="card" id="out" hidden>
+  <div id="status"></div>
+  <div id="links"></div>
+  <pre id="dtp"></pre>
+</div>
+
+<footer>Dimension Forge · DTP 0.1 · the idea keeps its origin as it becomes an object. Geometry is a Mandelbrot heightmap solidified to real millimetres; validation runs on every mesh. Simulated artifact, not a certified print.</footer>
+</main>
+<script>
+const $=s=>document.getElementById(s);
+$('go').onclick=async()=>{
+  const btn=$('go');btn.disabled=true;btn.textContent='Forging…';
+  const body={seed:$('seed').value.trim(),name:$('name').value.trim(),
+    width:+$('width').value,maxiter:+$('maxiter').value,base_mm:+$('base').value,relief_mm:+$('relief').value};
+  const base=$('bridge').value.replace(/\/+$/,'');
+  try{
+    const r=await fetch(base+'/api/dimension',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const rec=await r.json();
+    if(!r.ok||rec.error)throw new Error(rec.error||('HTTP '+r.status));
+    const v=rec.validation||{};const good=v.valid===true;
+    $('status').innerHTML=`<span class="badge ${good?'':'bad'}">${good?'VALID MANIFOLD':'INVALID'}</span>
+      <span class="note"> · ${v.triangles||'?'} triangles · volume ${(v.volume_mm3||0).toFixed(1)} mm³ · z ${v.z_min}–${(v.z_max||0).toFixed(2)} mm</span>`;
+    const a=rec.dimension.artifacts;
+    $('links').innerHTML=`<a class="dl" href="${base}${a.obj}" download>⤓ OBJ</a><a class="dl" href="${base}${a.stl}" download>⤓ STL</a><a class="dl" href="${base}${a.validation}" target="_blank">validation.json</a>`;
+    $('dtp').textContent=JSON.stringify(rec,null,2);
+    $('out').hidden=false;
+  }catch(e){
+    $('status').innerHTML=`<span class="badge bad">bridge unreachable</span> <span class="note">${e.message} — is dimension_bridge.py running on ${base}?</span>`;
+    $('links').innerHTML='';$('dtp').textContent='';$('out').hidden=false;
+  }
+  btn.disabled=false;btn.textContent='Forge this dimension';
+};
+</script></body></html>
